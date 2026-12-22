@@ -26,7 +26,7 @@ system, and its schema is a frozen contract.
  └───────────────────┘        └───────────┬────────────┘     │ native client    │
            │                              │ writes           │ Pi Zero -> fb0   │
            ▼                              ▼                  └────────▲─────────┘
-      s3://trevor-shared-photo-stream/photos/…     …/manifest.json ───┘
+      s3://example-photo-bucket/photos/…     …/manifest.json ───┘
            (private, presigned URLs only)           (public read)
 ```
 
@@ -51,7 +51,7 @@ an explicit publish restarts the show.
 
 | Path | What it is | Runs on |
 | --- | --- | --- |
-| `apps/frame-dash` | **The publisher.** Vanilla-JS SPA + Cognito + API Gateway + Lambda + DynamoDB, deployed with AWS SAM. Browse the library, build playlists, publish one. Also auto-publishes a rotating window when nothing is curated. | AWS (account 084683516815, us-east-1) |
+| `apps/frame-dash` | **The publisher.** Vanilla-JS SPA + Cognito + API Gateway + Lambda + DynamoDB, deployed with AWS SAM. Browse the library, build playlists, publish one. Also auto-publishes a rotating window when nothing is curated. | AWS (us-east-1) |
 | `apps/client` | **The browser display.** Static `index.html` + `app.js`, no build step or dependencies. Fetch -> IndexedDB cache -> play. Frozen/production; changes here are rare and deliberate. | Android tablets under Fully Kiosk |
 | `apps/pi-zero-client` | **The native Pi Zero display.** Python + Pillow, local manifest/image cache, direct `/dev/fb0` rendering, and separate viewer/sync systemd units. Source recovered from the live device 2026-08-11; no `install.sh` yet. | Original Pi Zero on an HDMI display |
 | `apps/pi-client` | **Legacy browser host.** Vendored X + Openbox + Chromium kiosk with a URL-switching webhook. It predates the native client, has not been re-verified, and is not what the live Pi Zero runs. | Retained for provenance or stronger Pi hardware |
