@@ -151,7 +151,7 @@ jobs:
         run: |
           python tools/safety/run_unittests.py tools/safety/tests
           python tools/safety/deploy_targets.py --env staging
-          for script in apps/frame-dash/scripts/*.sh tools/deploy/*.sh; do
+          for script in apps/frame-dash/scripts/*.sh tools/deploy/*.sh apps/pi-zero-client/*.sh; do
             bash -n "$script"
           done
           # Whole-tree whitespace check (a plain `git diff --check` is a no-op on a clean checkout).
