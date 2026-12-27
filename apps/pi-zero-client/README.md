@@ -11,14 +11,11 @@ kept only for provenance. Do not install it over this device.
 > **Provenance:** these files were recovered from the live `frame-zero` device
 > (`/opt/frame/`) on 2026-08-11. `systemd/frame-sync.timer` is the fixed
 > version deployed that day (see [The sync timer bug](#the-sync-timer-bug)).
-> `install.sh` does not exist yet — installation is still the manual steps
-> below.
+> `install.sh` and `provision.sh` were added on 2026-12-26; see
+> [Set up a Pi](#set-up-a-pi).
 >
-> **The device is behind this directory.** `frame_cache.py`, `frame_sync.py`
-> and `viewer.py` carry the cache-naming and pruning changes described in
-> [The image cache](#the-image-cache), which have not been deployed to
-> `frame-zero` (it has been unreachable since its `tailscaled` died on
-> 2026-01-17). Deploy all three together.
+> **The device matched this directory on 2026-12-26**: all three Python files
+> and every unit on `frame-zero` had the same sha256 as the repo copies.
 
 ## Layout
 
@@ -26,7 +23,9 @@ kept only for provenance. Do not install it over this device.
 viewer.py                              always-running framebuffer slideshow
 frame_sync.py                          oneshot manifest + image syncer
 frame_cache.py                         cache filenames + pruning (both import it)
-.env.example                           copy to /opt/frame/.env
+.env.example                           what /opt/frame/.env holds
+provision.sh                           run on your Mac: sets up or updates a Pi over ssh
+install.sh                             runs on the Pi (provision.sh calls it)
 systemd/frame-fb.service               viewer unit (owns tty1)
 systemd/frame-fb.service.d/override.conf   per-device slide seconds
 systemd/frame-sync.service             oneshot sync unit
@@ -370,41 +369,50 @@ journalctl -u frame-sync.service -n 20     # "Sync done" / "unchanged (304)"
 du -sh /opt/frame/images                   # ~1 window (~90 MB), not GBs
 ```
 
-## Install
+## Set up a Pi
 
-Raspberry Pi OS Lite 32-bit (Bookworm), console only — no desktop, X11, or
-browser. An earlier Trixie image was swapped out while troubleshooting the
-graphics stack; Bookworm did not make SDL usable on a Pi Zero but is the stable
-minimum underneath the framebuffer client.
+Works for a new Pi and for wiping an existing one. If you have a spare SD card,
+flash that and keep the old card untouched: swapping it back is the undo.
 
-Device preparation:
+**1. Flash the card** with Raspberry Pi Imager on your Mac:
 
-- console boot, screen blanking disabled;
-- `consoleblank=0` on the kernel command line;
-- `hdmi_force_hotplug=1` and `hdmi_blanking=0` in the boot config;
-- GPU memory reduced to 16 MB;
-- `getty@tty1.service` disabled so a login prompt cannot repaint the display;
-- the service user granted access to `/dev/fb0` (video group).
+- Device: the model you have (Raspberry Pi Zero for a Zero W).
+- OS: Raspberry Pi OS (other), then **Raspberry Pi OS (Legacy, 32-bit) Lite**.
+  That is Bookworm, which this client is proven on; `install.sh` refuses others.
+- Customisation: a hostname (`frame-zero`, or a new name for a new frame), a
+  username (`tcd` matches the existing `ssh pi` alias), your Wi-Fi (a Zero W is
+  2.4 GHz only), your time zone, and SSH on with public key authentication
+  using `~/.ssh/id_ed25519.pub`.
 
-```bash
-sudo apt install -y python3 python3-pil python3-pip python3-venv jq curl
-```
-
-Install Pillow from apt (`python3-pil`) rather than building it on the Pi.
+**2. Boot the Pi** with the TV or monitor connected, and give it a few minutes.
+After a wipe, clear the old Pi's identity on the Mac:
 
 ```bash
-sudo install -d -o tcd -g tcd /opt/frame /opt/frame/images /opt/frame/staging
-sudo install -o tcd -g tcd viewer.py frame_sync.py frame_cache.py /opt/frame/
-sudo install -o tcd -g tcd .env.example /opt/frame/.env   # then edit
-sudo cp -r systemd/. /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now frame-fb.service
-sudo systemctl enable --now frame-sync.service frame-sync.timer
+ssh-keygen -R frame-zero.local
+ssh-keygen -R "$(ssh -G pi | awk '$1 == "hostname" {print $2}')"   # the `ssh pi` alias
 ```
 
-Keep `/opt/frame` owned by the service user throughout. A previous sync job run
-under `sudo` created `.sync_state.json` as root and the unprivileged service
-could then never update it.
+**3. Run one command** from the repo on your Mac:
+
+```bash
+apps/pi-zero-client/provision.sh tcd@frame-zero.local
+```
+
+It reads the manifest address from `~/.frame-manifest/address.txt` (never put
+that address in this public repo), installs everything, reboots the Pi, and
+waits until the first photo sync succeeds. If it stops, fix what it says and
+run it again. It can take several minutes on a Pi Zero.
+
+**Updating later:** run the same command. Cached photos are kept.
+`--keep-address` leaves the Pi's current manifest address alone.
+
+What `install.sh` sets up: Python and Pillow from apt, the client in
+`/opt/frame` owned by the login user, the three systemd units running as that
+user, no login prompt on tty1, and no console blanking or cursor. It leaves
+`config.txt` alone: the live `frame-zero` ran on the stock file (1920x1080,
+16 bpp, `vc4-kms-v3d`), so the HDMI and `gpu_mem` settings this README used to
+list were never needed. The previous `cmdline.txt` is kept as
+`cmdline.txt.before-frame`.
 
 ### Why the viewer attaches to tty1 directly
 
@@ -419,23 +427,10 @@ generic.
 
 ## Known issues and divergences
 
-- **Stale schema check.** `frame_sync.py` validates `schema != 1` and logs
-  `Unexpected schema=2; continuing anyway` on every run that sees a changed
-  manifest. The publisher now emits `schema: 2`. Harmless but noisy.
-- **Cache identity diverges from `apps/client`.** Schema 2 gives each photo a
-  full S3 `key` alongside the basename `id`; `apps/client` caches by
-  `key || id` because basenames can collide across folders. `frame_sync.py`
-  stores by `id` alone, so two photos sharing a basename would collide — the
-  second is skipped by the `dest.exists()` check and the wrong image displays.
-  **Currently latent:** the bucket holds 295 objects with 295 distinct
-  basenames (verified 2026-08-11), so there is no live exposure.
 - **Future `start_epoch` handling differs.** `compute_sync_index` and
   `seconds_until_next` clamp negative elapsed time to zero; `apps/client` has a
   distinct absolute-clock fallback. Only reachable if the publisher emits a
   `start_epoch` in the future.
-- **The deployed device's cache is never pruned.** 323 files locally against
-  295 in the bucket (618 MB used, 11 GB free). This repo's syncer prunes on
-  every run (see above); the fix is not yet deployed.
 - **RGB565 conversion is pure Python**, a per-pixel double loop, which is slow
   on a Pi Zero. Converted frames are cached, but the cache clears wholesale
   once it exceeds 50 entries, so a 50-photo window sits right at the boundary.
@@ -481,9 +476,7 @@ shared manifest.
 
 ## Remaining work
 
-- No `install.sh`; the steps above have not been re-run end to end on fresh
-  hardware.
-- The device's boot config and tty/getty settings are described here from the
-  running system but are not themselves captured in this repo.
-- `tailscaled` on `frame-zero` has been dead since 2026-01-17, so remote access
-  depends on a subnet router advertising the device's VLAN.
+- `install.sh` is tested offline and in a Bookworm container, not yet on a
+  freshly flashed Pi.
+- Tailscale is not installed on `frame-zero`, so remote access depends on being
+  on the home network or on a subnet router.
