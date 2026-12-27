@@ -17,7 +17,18 @@ ADDRESS = "https://bucket.example.com/m/not-a-real-secret/manifest.json"
 CMDLINE = "console=serial0,115200 console=tty1 root=PARTUUID=abc-02 rootwait quiet\n"
 CONFIG = "dtoverlay=vc4-kms-v3d\n"
 
-LOGGED = ("apt-get", "systemctl", "systemd-run", "usermod", "chown")
+LOGGED = ("apt-get", "systemd-run", "usermod", "chown")
+SYSTEMCTL = """#!/bin/bash
+echo "systemctl $*" >> "$STUB_LOG"
+[ "$1" = is-active ] || exit 0
+shift
+# Like systemctl, succeed if ANY requested unit is active.
+for unit in "$@"; do
+  [ "$unit" = --quiet ] || [ "$unit" = "$INACTIVE_UNIT" ] || exit 0
+done
+exit 3
+"""
+
 SSH = """#!/bin/bash
 # Drop client options and the host, then run the remote command here.
 while [ $# -gt 0 ]; do
@@ -30,8 +41,10 @@ if [ "$*" = "cat /proc/sys/kernel/random/boot_id" ]; then
   grep -q '^systemd-run .*reboot' "$STUB_LOG" && echo after || echo before
   exit 0
 fi
-case "$*" in *journalctl*"grep -Eq"*) exit "${SYNC_RESULT:-0}" ;; esac
-exec bash -c "$*"
+# Run the actual post-boot checks against the scratch filesystem.
+cmd="$*"
+app=/opt/frame
+exec bash -c "${cmd//$app/$FRAME_INSTALL_ROOT$app}"
 """
 
 
@@ -62,10 +75,13 @@ class PiProvisionTests(unittest.TestCase):
         self.stub(bin_dir / "sudo", '#!/bin/bash\nexec "$@"\n')
         self.stub(bin_dir / "sync", "#!/bin/bash\n")
         self.stub(bin_dir / "ssh", SSH)
+        self.stub(bin_dir / "systemctl", SYSTEMCTL)
+        self.stub(bin_dir / "journalctl", '#!/bin/bash\necho "$SYNC_LOG"\n')
         self.env = {
-            "PATH": f"{bin_dir}:{os.environ['PATH']}", "HOME": str(base), "TMPDIR": "/tmp",
+            "PATH": f"{bin_dir}:{os.environ['PATH']}", "HOME": str(base), "TMPDIR": str(base),
             "STUB_LOG": str(self.log), "FRAME_INSTALL_ROOT": str(self.root),
             "FRAME_PROVISION_TRIES": "2", "FRAME_PROVISION_PAUSE": "0",
+            "SYNC_LOG": "Sync done: downloaded=1 skipped=0 failed=0 holes=0",
         }
 
     def stub(self, path, text):
@@ -81,6 +97,13 @@ class PiProvisionTests(unittest.TestCase):
 
     def install(self, *args):
         return self.run_script("install.sh", *args)
+
+    def provision(self, **env):
+        self.log.write_text("")  # Each simulated reboot starts with a fresh log.
+        (self.app / "images").mkdir(parents=True, exist_ok=True)
+        (self.app / "images" / "a.jpg").write_bytes(b"photo")
+        (self.app / "manifest.json").write_text('{"photos":[{"id":"a.jpg"}]}')
+        return self.run_script("provision.sh", "--manifest-file", self.address, "tcd@frame.local", **env)
 
     def tree(self):
         return {str(p.relative_to(self.root)): p.read_bytes()
@@ -149,20 +172,52 @@ class PiProvisionTests(unittest.TestCase):
         self.assert_refused(self.install(*user, "--manifest-file", self.address), "Legacy, 32-bit")
         self.assertEqual(self.log.read_text(), "")
 
+    def test_invalid_boot_config_refused_before_any_changes(self):
+        for line in ("console=tty1 quiet", "console=tty1 root= quiet", "nfsroot=server:/path"):
+            with self.subTest(cmdline=line):
+                (self.boot / "cmdline.txt").write_text(line + "\n")
+                before = self.tree()
+                result = self.install("--user", "tcd", "--manifest-file", self.address, "--reboot")
+                self.assert_refused(result, "no root=")
+                self.assertEqual(self.log.read_text(), "")
+                self.assertEqual(self.tree(), before)
+
     def test_provision_end_to_end(self):
-        result = self.run_script("provision.sh", "--manifest-file", self.address, "tcd@frame.local")
+        result = self.provision()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Done. The frame is showing photos", result.stdout)
         self.assertIn(ADDRESS, (self.app / ".env").read_text())
         log = self.log.read_text()
         self.assertNotIn("not-a-real-secret", log + result.stdout + result.stderr)
         upload = next(line for line in log.splitlines() if "/address'" in line)
-        self.assertFalse(Path(upload.split("'")[1]).parent.exists(), "upload directory left behind")
+        upload_dir = Path(upload.split("'")[1]).parent
+        self.assertEqual(upload_dir.parent, Path("/tmp"))
+        self.assertFalse(upload_dir.exists(), "upload directory left behind")
 
-    def test_provision_reports_a_failed_sync(self):
-        (self.app / "images").mkdir(parents=True)
-        result = self.run_script("provision.sh", "--manifest-file", self.address, "pi", SYNC_RESULT="1")
-        self.assert_refused(result, "first sync has not finished")
+    def test_provision_requires_both_units(self):
+        for unit in ("frame-fb.service", "frame-sync.timer"):
+            with self.subTest(inactive=unit):
+                self.assert_refused(self.provision(INACTIVE_UNIT=unit), "gave up waiting")
+
+    def test_provision_requires_a_local_manifest(self):
+        result = self.run_script("provision.sh", "--manifest-file", self.address, "pi")
+        self.assert_refused(result, "gave up waiting")
+
+    def test_provision_rejects_failed_updates_with_cached_manifest(self):
+        for message in ("Manifest fetch failed (offline?)",
+                        "Download failed for unchanged.jpg: timeout",
+                        "Sync done: downloaded=1 skipped=0 failed=1 holes=0",
+                        "Sync done: downloaded=0 skipped=0 failed=0 holes=1"):
+            with self.subTest(message=message):
+                self.assert_refused(self.provision(SYNC_LOG=message), "gave up waiting")
+
+    def test_provision_accepts_reused_or_unchanged_photos(self):
+        for message in ("Sync done: downloaded=0 skipped=1 failed=0 holes=1",
+                        "Manifest unchanged; local window verified playable.",
+                        "Manifest content signature unchanged.", "Manifest unchanged (304)."):
+            with self.subTest(message=message):
+                result = self.provision(SYNC_LOG=message)
+                self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_provision_stops_when_install_fails(self):
         self.set_os("trixie")

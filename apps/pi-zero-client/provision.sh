@@ -49,7 +49,7 @@ wipe. Run: ssh-keygen -R <the name or IP in that warning>   and try again."
 
 step "Copying the frame client"
 dir="$(COPYFILE_DISABLE=1 tar -C "$SRC" -cf - install.sh viewer.py frame_sync.py frame_cache.py systemd |
-  pi 'umask 077; d=$(mktemp -d) && tar -xf - -C "$d" && echo "$d"')"
+  pi 'umask 077; d=$(mktemp -d /tmp/frame.XXXXXXXXXX) && tar -xf - -C "$d" && echo "$d"')"
 case "$dir" in /tmp/*) ;; *) die "unexpected upload directory from the Pi" ;; esac
 
 args="--reboot"
@@ -73,15 +73,19 @@ while [ "$i" -lt "$TRIES" ]; do
   sleep "$PAUSE"
   now="$(pi 'cat /proc/sys/kernel/random/boot_id' 2>/dev/null)" || continue
   [ "$now" != "$before" ] || continue
-  # frame_sync.py exits 0 when offline, so judge it by what it logged.
-  if pi 'systemctl is-active --quiet frame-fb.service frame-sync.timer &&
+  # is-active succeeds for ANY listed unit. Require both independently.
+  # A changed window needs failed=0 and at least one downloaded or reused
+  # photo. Otherwise frame_sync.py can leave the old manifest in place.
+  if pi 'systemctl is-active --quiet frame-fb.service &&
+      systemctl is-active --quiet frame-sync.timer &&
       test -s /opt/frame/manifest.json &&
       journalctl -b -u frame-sync.service -o cat --no-pager |
-        grep -Eq "^Sync done: .* failed=0 |unchanged"' 2>/dev/null; then
+        grep -E "^Sync done: .* failed=0 |^Manifest (content signature )?unchanged[.; ]" |
+        grep -Eq "^Manifest | (downloaded|skipped)=[1-9][0-9]* "' 2>/dev/null; then
     step "Done. The frame is showing photos: $(pi 'ls /opt/frame/images | wc -l' | tr -d ' ') cached."
     exit 0
   fi
-  status="the Pi is up, but its first sync has not finished"
+  status="the Pi is up, but the viewer, sync timer, or first sync is not ready"
 done
 
 echo "provision.sh: gave up waiting: $status. Recent log:" >&2

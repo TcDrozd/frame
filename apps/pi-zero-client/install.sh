@@ -45,6 +45,20 @@ CODENAME="$(. "$ROOT/etc/os-release" && echo "${VERSION_CODENAME:-unknown}")"
 BOOT="$ROOT/boot/firmware"
 [ -f "$BOOT/cmdline.txt" ] || die "no cmdline.txt in $BOOT; is this a Raspberry Pi?"
 
+# Prepare the single boot line before changing the system. Drop our own
+# settings here so re-running the installer never duplicates them.
+boot_line="$(head -n 1 "$BOOT/cmdline.txt")"
+[[ "$boot_line" =~ (^|[[:space:]])root=[^[:space:]] ]] ||
+  die "cmdline.txt has no root=; leaving the boot config alone"
+read -r -a words <<< "$boot_line"
+cmdline=""
+for word in "${words[@]}"; do
+  case "$word" in
+    consoleblank=*|vt.global_cursor_default=*) ;;
+    *) cmdline="$cmdline$word " ;;
+  esac
+done
+
 URL=""
 if [ -n "$MANIFEST_FILE" ]; then
   [ -f "$MANIFEST_FILE" ] || die "no such manifest address file"
@@ -97,15 +111,6 @@ systemctl enable frame-fb.service frame-sync.service frame-sync.timer
 step "Configuring the display"
 [ -f "$BOOT/cmdline.txt.before-frame" ] || cp "$BOOT/cmdline.txt" "$BOOT/cmdline.txt.before-frame"
 
-# cmdline.txt must stay a single line. Drop our own settings, then add them.
-cmdline=""
-for word in $(head -n 1 "$BOOT/cmdline.txt"); do
-  case "$word" in
-    consoleblank=*|vt.global_cursor_default=*) ;;
-    *) cmdline="$cmdline$word " ;;
-  esac
-done
-[[ "$cmdline" == *root=* ]] || die "cmdline.txt has no root=; leaving the boot config alone"
 printf '%s\n' "${cmdline}consoleblank=0 vt.global_cursor_default=0" > "$BOOT/cmdline.txt.new"
 mv -f "$BOOT/cmdline.txt.new" "$BOOT/cmdline.txt"
 
