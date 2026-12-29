@@ -14,12 +14,14 @@ def check(source, stack):
         "apiUrl": outputs["ApiUrl"],
         "cognitoDomain": outputs["CognitoDomain"],
         "clientId": outputs["UserPoolClientId"],
-        "manifestUrl": outputs.get("CdnManifestUrl", outputs["ManifestUrl"]),
     }
     for field, value in expected.items():
         found = re.findall(r"^\s*" + field + r'\s*:\s*"([^"\n]+)"\s*,?\s*$', text, re.MULTILINE)
         if found != [value]:
             raise ValueError(f"Web config {field} must exactly match the target stack output")
+    # The page is public and the manifest address is a secret.
+    if re.search(r"manifest\w*\s*:", text, re.IGNORECASE):
+        raise ValueError("Web config must not contain the manifest address")
     return True
 
 

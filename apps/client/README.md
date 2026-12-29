@@ -1,6 +1,6 @@
 # Shared Photo Frame — Client
 
-**Status:** Production (v3, `app.js?v=4`)  
+**Status:** Production (v3, `app.js?v=5`)  
 **Role:** Appliance-grade slideshow client (offline-first)
 
 ---
@@ -112,6 +112,10 @@ regardless of when each booted.
 Load `index.html?manifest=<url>` once and the URL persists to
 localStorage — this is how frames are repointed without touching code
 (e.g. via Fully Kiosk remote admin's Load URL).
+
+There is no built-in address. Anyone who has the manifest address can see the
+photos, so it is kept out of this public repo. A frame that was never given one
+keeps playing its cache and reports "no manifest address set".
 
 ---
 

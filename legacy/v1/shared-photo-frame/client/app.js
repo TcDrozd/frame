@@ -16,7 +16,7 @@
 const CONFIG = {
   // Default manifest URL (fallback). You can override at runtime:
   //   http://<host>:8000/?manifest=https://.../manifest.json
-  DEFAULT_MANIFEST_URL: "https://trevor-shared-photo-stream.s3.us-east-1.amazonaws.com/manifest.json",
+  DEFAULT_MANIFEST_URL: "https://example.invalid/manifest.json",
 
   // How often to poll the manifest for updates (ms)
   MANIFEST_POLL_MS: 60 * 60 * 1000, // 1 hour

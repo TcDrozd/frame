@@ -1,6 +1,5 @@
 import { api } from "../api.js";
 import { esc, fmtBytes } from "../util.js";
-import { CONFIG } from "../config.js";
 
 export async function renderStatus(host) {
   const app = document.createElement("section");
@@ -56,7 +55,6 @@ export async function renderStatus(host) {
           : status.manifest_observation?.state === "missing"
             ? `Not found (${esc(status.manifest_observation.code || "404")})`
             : "HEAD unavailable (missing object or read failure)"}</dd>
-      <dt>Manifest URL (for clients)</dt><dd><a href="${esc(CONFIG.manifestUrl)}" target="_blank" rel="noopener noreferrer"><code>${esc(CONFIG.manifestUrl)}</code></a></dd>
       <dt>Presign expiry</dt><dd>${status.presign_expiry_seconds / 3600} hours (scheduled refresh requires a selected snapshot or auto-publish)</dd>
     </dl>`;
 }

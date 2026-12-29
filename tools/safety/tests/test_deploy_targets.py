@@ -72,9 +72,38 @@ class TargetTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     guards.validate(target, intent)
             guards.validate(target, "frame-dash")
-            target["parameters"]["ManifestKey"] = "manifest.dev.json"
-            with self.assertRaises(ValueError):
-                guards.validate(target, "frame-dash")
+            for key in ("manifest.json", "manifest.dev.json", "m/" + "0" * 32 + "/manifest.json"):
+                target["parameters"]["ManifestKey"] = key
+                with self.assertRaises(ValueError):
+                    guards.validate(target, "frame-dash")
+
+    def test_production_stack_must_use_a_secret_key_and_errors_never_show_it(self):
+        target = guards.load_target(ROOT / "apps/frame-dash/samconfig.toml", "prod")
+        secret = "m/" + "0a" * 16 + "/manifest.json"
+
+        def stack(key, bucket="trevor-shared-photo-stream"):
+            outputs = {"WebBucketName": "frame-dash-web-084683516815", "DistributionId": "E123456789TEST",
+                       "DashboardUrl": "https://exampletest.cloudfront.net"}
+            return {"StackName": "frame-dash",
+                    "StackId": "arn:aws:cloudformation:us-east-1:084683516815:stack/frame-dash/test-id",
+                    "Parameters": [{"ParameterKey": "ManifestKey", "ParameterValue": key},
+                                   {"ParameterKey": "PhotosBucketName", "ParameterValue": bucket}],
+                    "Outputs": [{"OutputKey": k, "OutputValue": v} for k, v in outputs.items()]}
+        guards.validate_outputs(target, stack(secret))
+        for key in ("manifest.json", "manifest.dev.json", "m/short/manifest.json", ""):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                guards.validate_outputs(target, stack(key))
+        with self.assertRaises(ValueError) as caught:
+            guards.validate_outputs(target, stack(secret, "other-bucket"))
+        self.assertNotIn(secret, str(caught.exception))
+
+    def test_repo_never_names_a_live_manifest_address(self):
+        files = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
+        import re
+        address = re.compile(rb"trevor-shared-photo-stream\.s3[^\s\"'/]*/(manifest|m/)|\bm/[0-9a-f]{32}/manifest")
+        found = [n for n in files.decode().split("\0") if n and (ROOT / n).is_file()
+                 and address.search((ROOT / n).read_bytes())]
+        self.assertEqual(found, [])
 
     def stack_fixture(self):
         # Synthetic unit-test fixture only; never presented as cloud evidence.
@@ -111,6 +140,20 @@ class TargetTests(unittest.TestCase):
     def test_staging_web_rejects_checked_in_production_config(self):
         with self.assertRaises(ValueError):
             web_guard.check(ROOT / "apps/frame-dash/web", self.stack_fixture())
+
+    def test_web_config_with_a_manifest_address_is_rejected(self):
+        import tempfile
+        outputs = {o["OutputKey"]: o["OutputValue"] for o in self.stack_fixture()["Outputs"]}
+        good = (f'  apiUrl: "{outputs["ApiUrl"]}",\n  cognitoDomain: "{outputs["CognitoDomain"]}",\n'
+                f'  clientId: "{outputs["UserPoolClientId"]}",\n')
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory) / "js/config.js"
+            config.parent.mkdir()
+            config.write_text(good)
+            self.assertTrue(web_guard.check(directory, self.stack_fixture()))
+            config.write_text(good + '  manifestUrl: "https://example.invalid/x",\n')
+            with self.assertRaises(ValueError):
+                web_guard.check(directory, self.stack_fixture())
 
     def test_stack_names_and_schedule_are_not_fixed_to_production(self):
         template = (ROOT / "apps/frame-dash/template.yaml").read_text()
