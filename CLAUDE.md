@@ -78,10 +78,11 @@ See `docs/milestone-a-ci.md` for the five credential-free CI jobs.
 
 ### frame-dash (AWS, account 084683516815)
 - `samconfig.toml` pins `profile = "frame-dash-deploy"`, a least-privilege IAM user (policy versioned at `deploy-policy.json`) that can only manage `frame-dash-*` resources. Admin operations (policy updates, Cognito user creation) use the `sunflower-dev` profile. Region is `us-east-1`.
-- **Key rule:** `[default]`/`[prod]` pin the live `manifest.json`; `frame-dash` is production. `[staging]` targets the separate `frame-dash-staging` stack. Deploy only through the gated wrappers and `docs/milestone-a-staging.md`, never by switching the production manifest key.
+- **Key rule: the live manifest address is a secret and this repo is public.** Anyone who has it can see the photos. The key (`m/<random>/manifest.json`) lives only on the stack, in `~/.frame-manifest/` on Trevor's Mac and on each frame. Never write it in code, docs, commits, PRs or logs. The old `manifest.json` address is closed.
+- `[default]`/`[prod]` set no stack parameters; `frame-dash` is production. `[staging]` targets the separate `frame-dash-staging` stack. Deploy only through the gated wrappers and `docs/milestone-a-staging.md`, never by switching the production manifest key.
 - **Milestone A cutover is not done.** The fenced publisher requires draining legacy/unconditional writers, resolving `LegacyManifestKey`, an approved first-publish bootstrap plan, and retaining `.publications/*` objects and receipts. See `apps/frame-dash/src/SAFETY.md`.
-- **The repo is not the source of truth for stack parameters.** samconfig pins only `ManifestKey` (plus profile/region); `PhotoUrlMode`, `AutoPublishMode`, `AutoWindowSize`, `ScheduleExpression`, `CloudFrontPublicKeyPem` and `LegacyManifestKey` are whatever the last deploy left, since `sam deploy` carries unspecified parameters forward from the existing stack. Read the live values before assuming: `aws cloudformation describe-stacks --stack-name frame-dash --query 'Stacks[0].Parameters'`.
-- Bucket policy allows public `s3:GetObject` on the manifest keys only; photos stay private behind presigned URLs.
+- **The repo is not the source of truth for stack parameters.** samconfig pins only the profile and region; `ManifestKey`, `PhotoUrlMode`, `AutoPublishMode`, `AutoWindowSize`, `ScheduleExpression`, `CloudFrontPublicKeyPem` and `LegacyManifestKey` are whatever the last deploy left, since `sam deploy` carries unspecified parameters forward from the existing stack. Read the live values before assuming: `aws cloudformation describe-stacks --stack-name frame-dash --query 'Stacks[0].Parameters'`.
+- Bucket policy allows public `s3:GetObject` on the secret manifest key only; photos stay private behind presigned URLs.
 
 ## Conventions
 

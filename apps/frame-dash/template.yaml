@@ -42,8 +42,9 @@ Parameters:
     Default: manifest.dev.json
     Description: >
       Manifest object key published to. Defaults to a DEV key so deploys can
-      never clobber the live manifest.json by accident; production overrides
-      this via samconfig at cutover.
+      never clobber the live manifest by accident. The production value is a
+      secret m/<random>/manifest.json key, set on the stack and never written
+      in the repo.
 
   PresignExpirySeconds:
     Type: Number

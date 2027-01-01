@@ -8,6 +8,8 @@ import shlex
 import sys
 import tomllib
 
+# Shape of the live manifest key. Messages must never include the value.
+SECRET_KEY = re.compile(r"m/[0-9a-f]{32,}/manifest\.json")
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "apps/frame-dash/samconfig.toml"
 STAGING = {
@@ -76,8 +78,9 @@ def validate(target, production_intent=None):
         if production_intent != "frame-dash":
             raise ValueError("Production intent required: FRAME_PRODUCTION_INTENT=frame-dash")
         # Leave existing production parameters untouched (SAM UsePreviousValue).
-        if params != {"ManifestKey": "manifest.json"}:
-            raise ValueError("Production must pin manifest.json only; review persisted parameters separately")
+        # ManifestKey is a secret and must never be written in this repo.
+        if params:
+            raise ValueError("Production must not override stack parameters; review persisted parameters separately")
     return target
 
 
@@ -93,7 +96,7 @@ def validate_outputs(target, stack):
     if target["env"] == "staging":
         if any(params.get(k) != v for k, v in STAGING.items()):
             raise ValueError("Deployed staging parameters do not match isolation contract")
-    elif params.get("ManifestKey") != "manifest.json" or params.get("PhotosBucketName") != "trevor-shared-photo-stream":
+    elif not SECRET_KEY.fullmatch(params.get("ManifestKey", "")) or params.get("PhotosBucketName") != "trevor-shared-photo-stream":
         raise ValueError("Production stack parameters mismatch")
     outputs = {o["OutputKey"]: o["OutputValue"] for o in stack.get("Outputs", [])}
     expected_bucket = f"{target['stack_name']}-web-084683516815"

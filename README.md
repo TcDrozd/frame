@@ -27,7 +27,7 @@ system, and its schema is a frozen contract.
            │                              │ writes           │ Pi Zero -> fb0   │
            ▼                              ▼                  └────────▲─────────┘
       s3://example-photo-bucket/photos/…     …/manifest.json ───┘
-           (private, presigned URLs only)           (public read)
+           (private, presigned URLs only)           (secret address)
 ```
 
 1. **Photos go into S3.** Either through the portal's browser uploads
@@ -94,11 +94,14 @@ Field-by-field notes live in `apps/client/README.md`.
 
 **AWS.** frame-dash owns the manifest. The photo bucket pre-exists and is *not*
 managed by the SAM stack; the stack only gets least-privilege IAM against it.
-The bucket policy allows public `s3:GetObject` on the manifest keys only —
-photos stay private and are reachable exclusively through presigned URLs.
+The manifest is readable without a login at a long random key
+(`m/<random>/manifest.json`), because frames hold no credentials. It carries
+working photo links, so **that address is a secret**: anyone who has it can see
+the photos. Never put it in this public repo, an issue or a commit. It lives on
+the stack (`ManifestKey`), in `~/.frame-manifest/address.txt` on the operator's
+Mac, and on each frame. Everything else in the bucket stays private.
 
-`samconfig.toml` `[default]`/`[prod]` pin `ManifestKey=manifest.json`: the
-`frame-dash` stack is **production**, and deploying it writes the manifest the
+The `frame-dash` stack is **production**, and deploying it writes the manifest the
 frames poll. Deploy only through the gated wrappers
 (`apps/frame-dash/scripts/deploy_stack.sh` / `deploy_web.sh`, which require
 `--apply` and, for production, `FRAME_PRODUCTION_INTENT=frame-dash`). Raw
@@ -109,8 +112,8 @@ and shares production's table and schedule. Test in the separate
 [docs/milestone-a-staging.md](docs/milestone-a-staging.md), or use a
 non-mutating `dry_run` preview.
 
-Only `ManifestKey`, the profile and the region are pinned in samconfig; the
-rest of the stack parameters — including `PhotoUrlMode` and `AutoPublishMode` —
+Only the profile and the region are pinned in samconfig; the stack
+parameters — including `ManifestKey`, `PhotoUrlMode` and `AutoPublishMode` —
 carry forward from the previous deploy, so the repo does not tell you what the
 live stack is running. `aws cloudformation describe-stacks --stack-name
 frame-dash --query 'Stacks[0].Parameters'` does.

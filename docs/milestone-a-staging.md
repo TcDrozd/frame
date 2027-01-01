@@ -12,7 +12,7 @@ as a substitute for staging.
 | Stack | `frame-dash` | `frame-dash-staging` |
 | Playlist table | `frame-dash-playlists` | `frame-dash-staging-playlists` |
 | Photo bucket (pre-existing, not managed by SAM) | `trevor-shared-photo-stream` | `frame-dash-staging-photos-084683516815` |
-| Manifest key | `manifest.json` | `staging/manifest.json` |
+| Manifest key | Secret `m/<random>/manifest.json`, never written here | `staging/manifest.json` |
 | Legacy key | Persisted production value | Empty; no dual write |
 | Cognito domain prefix | `frame-dash-tcd` | `frame-dash-staging-084683516815` |
 | Web bucket | `frame-dash-web-084683516815` | `frame-dash-staging-web-084683516815` |
@@ -29,8 +29,9 @@ manifest, legacy, domain, signing and scheduling settings. The offline validator
 requires the *complete exact* staging parameter set and the expected stack/profile/
 region; missing parameters cannot silently inherit production/default values.
 
-`default` and `prod` remain production aliases. Their sole override remains
-`ManifestKey=manifest.json`; **other production parameters carry forward**. Adding
+`default` and `prod` remain production aliases. They override no
+parameters; **every production parameter carries forward**, including the secret
+`ManifestKey`. Adding
 `Environment` and `ScheduleState` uses production/ENABLED defaults for the existing
 stack, not a staging cutover. Before any future production update, read the live
 parameters and inspect the change set; confirm the expected currently-enabled
@@ -238,8 +239,8 @@ all changes; only `frame-dash-staging` may be affected. Stop if production resou
 appear. It never rewrites `samconfig` or production parameters.
 
 For static hosting, do **not** upload the checked-in production `web/js/config.js`
-to staging. Copy the web tree into a scratch staging-only tree, set its four CONFIG
-literal values (`apiUrl`, `cognitoDomain`, `clientId`, `manifestUrl`) from that exact
+to staging. Copy the web tree into a scratch staging-only tree, set its three CONFIG
+literal values (`apiUrl`, `cognitoDomain`, `clientId`) from that exact
 staging stack's outputs, review it, then explicitly approve:
 
 ```bash
@@ -248,7 +249,7 @@ FRAME_ENV=staging FRAME_STAGING_WEB_DIR="$TMPDIR/frame-staging-web" \
 ```
 
 The web wrapper validates actual stack ARN/account/parameters/bucket/output shapes
-and all four SPA config values before `s3 sync --delete` or invalidation. No source
+and all three SPA config values before `s3 sync --delete` or invalidation. No source
 files are rewritten. The staging manifest remains private; use an authenticated
 S3 read or a deliberately short-lived presigned manifest URL for a smoke test.
 Never point any real production frame at staging.

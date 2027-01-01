@@ -547,3 +547,9 @@ test('M-d: a decode that never settles times out as TRANSIENT; the queue proceed
   assert.equal(again.changed,true); assert.equal(again.permanent,0);
   assert.equal(typeof limit,'number'); assert.ok(limit>=10*1000 && limit<=120*1000, String(limit));
 });
+
+test('without an address nothing is fetched and the message says what to do', async () => {
+  const c = client();
+  await assert.rejects(vm.runInContext('fetchManifest()', c.context), /no manifest address set/);
+  assert.deepEqual(c.context.fetched, []);
+});

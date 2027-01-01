@@ -19,7 +19,7 @@ API Lambda (src/api) ──► DynamoDB (playlists + active pointer)
    │ render + presign         │ reuses frozen resolved_start_epoch
    ▼                          │
 photo bucket ◄── Scheduled Lambda (src/scheduled, EventBridge rate(2 hours))
-trevor-shared-photo-stream/manifest[.dev].json  ◄── clients poll (public read)
+m/<random>/manifest.json  ◄── clients poll (no login, secret address)
 ```
 
 - **Playlists** live in DynamoDB; the ordered key list *is* the playback order.
@@ -85,8 +85,8 @@ IAM, billing and change-set approval prerequisites have been satisfied. Web
 publication has a separate validated staging configuration and explicit gate.
 Do not use bare SAM deployment or swap the production stack to a dev manifest key.
 
-`samconfig.toml` pins only `ManifestKey`, the profile and the region. Every
-other stack parameter (`PhotoUrlMode`, `AutoPublishMode`, `AutoWindowSize`,
+`samconfig.toml` pins only the profile and the region. Every stack parameter
+(`ManifestKey`, `PhotoUrlMode`, `AutoPublishMode`, `AutoWindowSize`,
 `ScheduleExpression`, `CloudFrontPublicKeyPem`, `LegacyManifestKey`) is left to
 `sam deploy`, which carries unspecified parameters forward from the existing
 stack — so **the repo does not record what the live stack is actually
@@ -128,12 +128,16 @@ apps/frame-dash/.venv/bin/python -m unittest discover -s apps/frame-dash/tests -
 
 ## Manifest key: this stack is production
 
-`samconfig.toml` `[default]` pins `ManifestKey=manifest.json`, so a plain
-`sam deploy` publishes straight to the manifest the frames poll. The SAM
-template's own default is still `manifest.dev.json` — a pre-cutover safety net
-that keeps an unconfigured deploy of the bare template off the live key — but
-samconfig overrides it. `[prod]` is now an identical alias for `[default]`,
-kept only so the old cutover command still works.
+The live key is `m/<random>/manifest.json`. **It is a secret:** the manifest
+needs no login and holds working photo links. It is set on the stack and
+deliberately absent from this repo, `web/js/config.js` and every error message.
+A deploy keeps the stack's current value because samconfig does not list it.
+`[prod]` is an identical alias for `[default]`. Read the address with the
+`describe-stacks` command above (output `ManifestUrl`) and keep it private.
+
+If the address leaks, set `ManifestKey` to a new random key, allow public read
+on that key only, repoint every frame, then remove the leaked key from the
+bucket policy.
 
 Use a non-mutating `dry_run` to preview a draft. Integration testing requires
 the separately named stack, bucket, table, identities and disabled schedule in
@@ -146,8 +150,8 @@ real frames at staging.
 The cutover happened in `8091a8d`; the steps are kept here as the record of
 what it involved.
 
-1. `ManifestKey=manifest.json`, now pinned in samconfig `[default]` rather
-   than reached through a separate config env.
+1. `ManifestKey=manifest.json`, pinned in samconfig `[default]` at the time
+   (since replaced by the secret key above).
 2. Publish the chosen playlist from the dashboard, confirm on Status, and
    watch a real frame pick it up (clients poll hourly; or reload one).
 3. Retire every other writer so two can never fight over the key:
@@ -155,11 +159,8 @@ what it involved.
    08:00Z cron that drove it disabled on the server.
    `tools/publish_manifest.py` survives as a break-glass copy only.
 
-Still outstanding, optional: `manifest.dev.json` can come out of the bucket
-policy's public-read statement once dev testing is finished for good.
-
-Note: the bucket policy allows public `s3:GetObject` on `manifest.json` and
-`manifest.dev.json` only (clients fetch unauthenticated); photo objects stay
+Note: the bucket policy allows public `s3:GetObject` on the secret manifest key
+only; `manifest.json` and `manifest.dev.json` are closed (clients fetch unauthenticated); photo objects stay
 private and are only reachable through presigned URLs. The bucket has
 `BlockPublicPolicy` enabled, so editing that policy requires temporarily
 lifting that flag (see git history / Phase 3 notes).

@@ -1,4 +1,4 @@
-# default/prod remain production aliases; never repoint them to a dev key.
+# default/prod remain production aliases; never set ManifestKey for them.
 # Use scripts/deploy_stack.sh; direct `sam deploy` bypasses the local intent gate.
 version = 0.1
 
@@ -16,7 +16,8 @@ capabilities = "CAPABILITY_IAM"
 resolve_s3 = true
 confirm_changeset = true
 fail_on_empty_changeset = false
-parameter_overrides = "ManifestKey=manifest.json"
+# No ManifestKey here: the live key is a secret and this repo is public. SAM
+# keeps the deployed stack's value for every parameter that is not listed.
 
 [prod.global.parameters]
 stack_name = "frame-dash"
@@ -28,7 +29,8 @@ capabilities = "CAPABILITY_IAM"
 resolve_s3 = true
 confirm_changeset = true
 fail_on_empty_changeset = false
-parameter_overrides = "ManifestKey=manifest.json"
+# No ManifestKey here: the live key is a secret and this repo is public. SAM
+# keeps the deployed stack's value for every parameter that is not listed.
 
 # Not provisioned. Requires a separately approved private bucket and scoped IAM
 # profile; never substitute the production bucket/profile to make deploy work.

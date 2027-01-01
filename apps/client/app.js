@@ -23,9 +23,11 @@
 
 // ==================== CONFIG ====================
 const CONFIG = {
-  // Default manifest URL (fallback). You can override at runtime:
+  // Empty on purpose: anyone with the manifest address can see the photos, so
+  // it never goes in this public repo. Each frame is given its address once
+  // and remembers it (localStorage):
   //   http://<host>:8000/?manifest=https://.../manifest.json
-  DEFAULT_MANIFEST_URL: "https://trevor-shared-photo-stream.s3.us-east-1.amazonaws.com/manifest.json",
+  DEFAULT_MANIFEST_URL: "",
 
   // How often to poll the manifest for updates (ms)
   MANIFEST_POLL_MS: 60 * 60 * 1000, // 1 hour
@@ -374,6 +376,7 @@ async function fetchWithTimeout(url, opts, timeoutMs) {
 }
 
 async function fetchManifest() {
+  if (!MANIFEST_URL) throw new Error("no manifest address set; open this page once with ?manifest=<address>");
   const base = new URL(window.location.href);
   const manifestUrl = new URL(MANIFEST_URL, base);
 
@@ -1045,8 +1048,8 @@ async function init() {
       }
     }
 
-    // Helpful: show where we think the manifest is coming from
-    setStatus(`init: ok (manifest=${MANIFEST_URL})`);
+    // The address itself is a secret: say whether one is set, never show it.
+    setStatus(`init: ok (manifest address ${MANIFEST_URL ? "set" : "NOT set"})`);
   } catch (e) {
     const msg = e && e.message ? e.message : String(e);
     setStatus(`fatal: ${msg}`);
