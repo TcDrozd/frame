@@ -1,0 +1,324 @@
+[
+  {
+    "name": "join: channel files come first, the playing channel before the others",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "travel", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": null,
+      "files": [],
+      "stored": {},
+      "capacity_bytes": 1000,
+      "now": 1130
+    },
+    "expect": {"files": [["travel", 3], ["family", 1]], "download": [], "delete": [], "forget": []}
+  },
+  {
+    "name": "join: the current photo first, then the next slides in order",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": null,
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}],
+      "stored": {},
+      "capacity_bytes": 1000,
+      "now": 1130
+    },
+    "expect": {"files": [], "download": ["c", "d", "e", "f", "a", "b"], "delete": [], "forget": []}
+  },
+  {
+    "name": "join: stored channels come last",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": null,
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "travel", "version": 3, "effective_at": 500, "start_at": 500, "slide_seconds": 100, "photos": [{"id": "p", "bytes": 10}, {"id": "q", "bytes": 10}, {"id": "r", "bytes": 10}]}],
+      "stored": {},
+      "capacity_bytes": 1000,
+      "now": 1130
+    },
+    "expect": {"files": [], "download": ["c", "d", "e", "f", "a", "b", "p", "q", "r"], "delete": [], "forget": []}
+  },
+  {
+    "name": "join: photos already stored are skipped",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": null,
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}],
+      "stored": {"d": 10, "e": 10},
+      "capacity_bytes": 1000,
+      "now": 1130
+    },
+    "expect": {"files": [], "download": ["c", "f", "a", "b"], "delete": [], "forget": []}
+  },
+  {
+    "name": "a photo in two channels is fetched once",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": null,
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "travel", "version": 3, "effective_at": 500, "start_at": 500, "slide_seconds": 100, "photos": [{"id": "p", "bytes": 10}, {"id": "a", "bytes": 10}, {"id": "q", "bytes": 10}]}],
+      "stored": {},
+      "capacity_bytes": 1000,
+      "now": 1130
+    },
+    "expect": {"files": [], "download": ["c", "d", "e", "f", "a", "b", "p", "q"], "delete": [], "forget": []}
+  },
+  {
+    "name": "edit: only the slides still to come, then the new version",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}, {"version": 2, "effective_at": 1300}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": null,
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "family", "version": 2, "effective_at": 1300, "start_at": 1300, "slide_seconds": 60, "photos": [{"id": "x", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "y", "bytes": 10}]}],
+      "stored": {},
+      "capacity_bytes": 1000,
+      "now": 1130
+    },
+    "expect": {"files": [], "download": ["c", "d", "e", "x", "y"], "delete": [], "forget": []}
+  },
+  {
+    "name": "edit: photos of the outgoing version are kept until it ends",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}, {"version": 2, "effective_at": 1300}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": "family",
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "family", "version": 2, "effective_at": 1300, "start_at": 1300, "slide_seconds": 60, "photos": [{"id": "x", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "y", "bytes": 10}]}],
+      "stored": {"a": 10, "f": 10},
+      "capacity_bytes": 1000,
+      "now": 1130
+    },
+    "expect": {"files": [], "download": ["c", "d", "e", "x", "y"], "delete": [], "forget": []}
+  },
+  {
+    "name": "edit: once the new version plays, old photos and the old file go",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 2, "effective_at": 1300}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": "family",
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "family", "version": 2, "effective_at": 1300, "start_at": 1300, "slide_seconds": 60, "photos": [{"id": "x", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "y", "bytes": 10}]}],
+      "stored": {"a": 10, "c": 10, "x": 10, "y": 10},
+      "capacity_bytes": 1000,
+      "now": 1300
+    },
+    "expect": {"files": [], "download": [], "delete": ["a"], "forget": [["family", 1]]}
+  },
+  {
+    "name": "edit: missed while offline, the old show is kept until the new one has a photo",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 2, "effective_at": 1300}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": "family",
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "family", "version": 2, "effective_at": 1300, "start_at": 1300, "slide_seconds": 60, "photos": [{"id": "x", "bytes": 10}, {"id": "y", "bytes": 10}, {"id": "z", "bytes": 10}]}],
+      "stored": {"a": 10, "b": 10, "c": 10, "d": 10, "e": 10, "f": 10},
+      "capacity_bytes": 1000,
+      "now": 1310
+    },
+    "expect": {"files": [], "download": ["x", "y", "z"], "delete": [], "forget": []}
+  },
+  {
+    "name": "edit: missed while offline on a full disk, makes room for the first new photo",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 2, "effective_at": 1300}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": "family",
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "family", "version": 2, "effective_at": 1300, "start_at": 1300, "slide_seconds": 60, "photos": [{"id": "x", "bytes": 10}, {"id": "y", "bytes": 10}, {"id": "z", "bytes": 10}]}],
+      "stored": {"a": 10, "b": 10, "c": 10, "d": 10, "e": 10, "f": 10},
+      "capacity_bytes": 60,
+      "now": 1310
+    },
+    "expect": {"files": [], "download": ["x"], "delete": ["f"], "forget": []}
+  },
+  {
+    "name": "full disk: the playing channel fills up from the current photo",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": null,
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}],
+      "stored": {},
+      "capacity_bytes": 45,
+      "now": 1130
+    },
+    "expect": {"files": [], "download": ["c", "d", "e", "f"], "delete": [], "forget": []}
+  },
+  {
+    "name": "full disk: stored photos of the playing channel are not swapped round",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": "family",
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}],
+      "stored": {"c": 10, "d": 10, "e": 10, "f": 10},
+      "capacity_bytes": 45,
+      "now": 1300
+    },
+    "expect": {"files": [], "download": [], "delete": [], "forget": []}
+  },
+  {
+    "name": "full disk: stored channels make way for the playing channel",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": "family",
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "travel", "version": 3, "effective_at": 500, "start_at": 500, "slide_seconds": 100, "photos": [{"id": "p", "bytes": 10}, {"id": "q", "bytes": 10}, {"id": "r", "bytes": 10}]}],
+      "stored": {"c": 10, "p": 10, "q": 10, "r": 10},
+      "capacity_bytes": 75,
+      "now": 1130
+    },
+    "expect": {"files": [], "download": ["d", "e", "f", "a", "b"], "delete": ["q", "r"], "forget": []}
+  },
+  {
+    "name": "full disk: an exact fit is allowed",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": null,
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}],
+      "stored": {},
+      "capacity_bytes": 60,
+      "now": 1130
+    },
+    "expect": {"files": [], "download": ["c", "d", "e", "f", "a", "b"], "delete": [], "forget": []}
+  },
+  {
+    "name": "a missing channel file means nothing is deleted",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": "family",
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}],
+      "stored": {"a": 10, "b": 10, "c": 10, "d": 10, "e": 10, "f": 10, "z": 10},
+      "capacity_bytes": 1000,
+      "now": 1130
+    },
+    "expect": {"files": [["travel", 3]], "download": [], "delete": [], "forget": []}
+  },
+  {
+    "name": "a missing channel file: photos still waiting count against the space",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": "family",
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}],
+      "stored": {"a": 10, "b": 10, "c": 10, "z": 10},
+      "capacity_bytes": 50,
+      "now": 1130
+    },
+    "expect": {"files": [["travel", 3]], "download": ["d"], "delete": [], "forget": []}
+  },
+  {
+    "name": "switch: one new photo, then the rest, with the old channel kept",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "travel", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": "family",
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "travel", "version": 3, "effective_at": 500, "start_at": 500, "slide_seconds": 100, "photos": [{"id": "p", "bytes": 10}, {"id": "q", "bytes": 10}, {"id": "r", "bytes": 10}]}],
+      "stored": {"a": 10, "c": 10},
+      "capacity_bytes": 1000,
+      "now": 1130
+    },
+    "expect": {"files": [], "download": ["p", "q", "r", "d", "e", "f", "b"], "delete": [], "forget": []}
+  },
+  {
+    "name": "switch: chosen on the frame while offline",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": {"seq": 1, "base_revision": 5, "playing": "travel"},
+      "last_channel": "family",
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "travel", "version": 3, "effective_at": 500, "start_at": 500, "slide_seconds": 100, "photos": [{"id": "p", "bytes": 10}, {"id": "q", "bytes": 10}, {"id": "r", "bytes": 10}]}],
+      "stored": {"a": 10, "c": 10},
+      "capacity_bytes": 1000,
+      "now": 1130
+    },
+    "expect": {"files": [], "download": ["p", "q", "r", "d", "e", "f", "b"], "delete": [], "forget": []}
+  },
+  {
+    "name": "switch: a channel chosen on the frame and since removed by the dashboard is skipped",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "travel", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": {"seq": 1, "base_revision": 5, "playing": "pets"},
+      "last_channel": null,
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "travel", "version": 3, "effective_at": 500, "start_at": 500, "slide_seconds": 100, "photos": [{"id": "p", "bytes": 10}, {"id": "q", "bytes": 10}, {"id": "r", "bytes": 10}]}],
+      "stored": {},
+      "capacity_bytes": 1000,
+      "now": 1130
+    },
+    "expect": {"files": [], "download": ["p", "q", "r", "c", "d", "e", "f", "a", "b"], "delete": [], "forget": []}
+  },
+  {
+    "name": "removed channel: kept while it is still on screen",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "travel", "channels": [{"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": "family",
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "travel", "version": 3, "effective_at": 500, "start_at": 500, "slide_seconds": 100, "photos": [{"id": "p", "bytes": 10}, {"id": "q", "bytes": 10}, {"id": "r", "bytes": 10}]}],
+      "stored": {"a": 10, "c": 10},
+      "capacity_bytes": 1000,
+      "now": 1130
+    },
+    "expect": {"files": [], "download": ["p", "q", "r"], "delete": [], "forget": []}
+  },
+  {
+    "name": "removed channel: deleted once the new channel plays",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "travel", "channels": [{"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": "family",
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "travel", "version": 3, "effective_at": 500, "start_at": 500, "slide_seconds": 100, "photos": [{"id": "p", "bytes": 10}, {"id": "q", "bytes": 10}, {"id": "r", "bytes": 10}]}],
+      "stored": {"a": 10, "c": 10, "p": 10},
+      "capacity_bytes": 1000,
+      "now": 1130
+    },
+    "expect": {"files": [], "download": ["q", "r"], "delete": ["a", "c"], "forget": [["family", 1]]}
+  },
+  {
+    "name": "removed channel: a photo another channel uses is kept",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "travel", "channels": [{"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": "travel",
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "travel", "version": 3, "effective_at": 500, "start_at": 500, "slide_seconds": 100, "photos": [{"id": "p", "bytes": 10}, {"id": "a", "bytes": 10}, {"id": "q", "bytes": 10}]}],
+      "stored": {"a": 10, "c": 10, "p": 10, "q": 10},
+      "capacity_bytes": 1000,
+      "now": 1130
+    },
+    "expect": {"files": [], "download": [], "delete": ["c"], "forget": [["family", 1]]}
+  },
+  {
+    "name": "offline: rebooted with the clock behind, nothing is deleted",
+    "call": "plan",
+    "input": {
+      "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 2, "effective_at": 1300}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}},
+      "pending": null,
+      "last_channel": "family",
+      "files": [{"schema": 3, "kind": "channel", "channel": "family", "version": 2, "effective_at": 1300, "start_at": 1300, "slide_seconds": 60, "photos": [{"id": "x", "bytes": 10}, {"id": "y", "bytes": 10}, {"id": "z", "bytes": 10}]}],
+      "stored": {"x": 10, "y": 10, "z": 10},
+      "capacity_bytes": 1000,
+      "now": 900
+    },
+    "expect": {"files": [], "download": [], "delete": [], "forget": []}
+  }
+]

@@ -1,0 +1,149 @@
+[
+  {
+    "name": "first version of a channel starts at once",
+    "call": "publish",
+    "input": {
+      "versions": [],
+      "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}],
+      "slide_seconds": 60,
+      "restart": false,
+      "published_at": 5000
+    },
+    "expect": {"version": 1, "effective_at": 5000, "start_at": 5000}
+  },
+  {
+    "name": "edit: waits for the first slide change at least 30 minutes away, and the next photo stays next",
+    "call": "publish",
+    "input": {
+      "versions": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}],
+      "photos": [{"id": "x", "bytes": 10}, {"id": "a", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}],
+      "slide_seconds": 60,
+      "restart": false,
+      "published_at": 1130
+    },
+    "expect": {"version": 2, "effective_at": 2980, "start_at": 2800}
+  },
+  {
+    "name": "edit: a slide change exactly 30 minutes away is used",
+    "call": "publish",
+    "input": {
+      "versions": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}],
+      "photos": [{"id": "x", "bytes": 10}, {"id": "a", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}],
+      "slide_seconds": 60,
+      "restart": false,
+      "published_at": 1180
+    },
+    "expect": {"version": 2, "effective_at": 2980, "start_at": 2800}
+  },
+  {
+    "name": "edit: one second later waits for the next slide change",
+    "call": "publish",
+    "input": {
+      "versions": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}],
+      "photos": [{"id": "x", "bytes": 10}, {"id": "a", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}],
+      "slide_seconds": 60,
+      "restart": false,
+      "published_at": 1181
+    },
+    "expect": {"version": 2, "effective_at": 3040, "start_at": 2800}
+  },
+  {
+    "name": "edit: when the next photo was removed, the one after it is next",
+    "call": "publish",
+    "input": {
+      "versions": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}],
+      "photos": [{"id": "a", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}],
+      "slide_seconds": 60,
+      "restart": false,
+      "published_at": 1130
+    },
+    "expect": {"version": 2, "effective_at": 2980, "start_at": 2920}
+  },
+  {
+    "name": "edit: the search for the next photo wraps round",
+    "call": "publish",
+    "input": {
+      "versions": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}],
+      "photos": [{"id": "b", "bytes": 10}, {"id": "a", "bytes": 10}],
+      "slide_seconds": 60,
+      "restart": false,
+      "published_at": 1130
+    },
+    "expect": {"version": 2, "effective_at": 2980, "start_at": 2920}
+  },
+  {
+    "name": "edit: a new slide length keeps the next photo",
+    "call": "publish",
+    "input": {
+      "versions": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}],
+      "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}],
+      "slide_seconds": 100,
+      "restart": false,
+      "published_at": 1130
+    },
+    "expect": {"version": 2, "effective_at": 2980, "start_at": 2680}
+  },
+  {
+    "name": "edit: with no photo in common it starts at the first",
+    "call": "publish",
+    "input": {
+      "versions": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}],
+      "photos": [{"id": "x", "bytes": 10}, {"id": "y", "bytes": 10}, {"id": "z", "bytes": 10}],
+      "slide_seconds": 60,
+      "restart": false,
+      "published_at": 1130
+    },
+    "expect": {"version": 2, "effective_at": 2980, "start_at": 2980}
+  },
+  {
+    "name": "new playlist: starts at its first photo",
+    "call": "publish",
+    "input": {
+      "versions": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}],
+      "photos": [{"id": "x", "bytes": 10}, {"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}],
+      "slide_seconds": 60,
+      "restart": true,
+      "published_at": 1130
+    },
+    "expect": {"version": 2, "effective_at": 2980, "start_at": 2980}
+  },
+  {
+    "name": "edit: a second publish before the first shows replaces it and keeps its place",
+    "call": "publish",
+    "input": {
+      "versions": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "family", "version": 2, "effective_at": 2980, "start_at": 2980, "slide_seconds": 60, "photos": [{"id": "x", "bytes": 10}, {"id": "y", "bytes": 10}, {"id": "z", "bytes": 10}]}],
+      "photos": [{"id": "w", "bytes": 10}, {"id": "x", "bytes": 10}, {"id": "y", "bytes": 10}, {"id": "z", "bytes": 10}],
+      "slide_seconds": 60,
+      "restart": false,
+      "published_at": 1135
+    },
+    "expect": {"version": 3, "effective_at": 2980, "start_at": 2920}
+  },
+  {
+    "name": "live: the current version and the one to come, without the one that was replaced",
+    "call": "live_versions",
+    "input": {
+      "versions": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "family", "version": 2, "effective_at": 2980, "start_at": 2980, "slide_seconds": 60, "photos": [{"id": "x", "bytes": 10}, {"id": "y", "bytes": 10}, {"id": "z", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "family", "version": 3, "effective_at": 2980, "start_at": 2920, "slide_seconds": 60, "photos": [{"id": "w", "bytes": 10}, {"id": "x", "bytes": 10}, {"id": "y", "bytes": 10}, {"id": "z", "bytes": 10}]}],
+      "now": 2979
+    },
+    "expect": [{"version": 1, "effective_at": 1000}, {"version": 3, "effective_at": 2980}]
+  },
+  {
+    "name": "live: the old version drops out at the effective time",
+    "call": "live_versions",
+    "input": {
+      "versions": [{"schema": 3, "kind": "channel", "channel": "family", "version": 1, "effective_at": 1000, "start_at": 1000, "slide_seconds": 60, "photos": [{"id": "a", "bytes": 10}, {"id": "b", "bytes": 10}, {"id": "c", "bytes": 10}, {"id": "d", "bytes": 10}, {"id": "e", "bytes": 10}, {"id": "f", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "family", "version": 2, "effective_at": 2980, "start_at": 2980, "slide_seconds": 60, "photos": [{"id": "x", "bytes": 10}, {"id": "y", "bytes": 10}, {"id": "z", "bytes": 10}]}, {"schema": 3, "kind": "channel", "channel": "family", "version": 3, "effective_at": 2980, "start_at": 2920, "slide_seconds": 60, "photos": [{"id": "w", "bytes": 10}, {"id": "x", "bytes": 10}, {"id": "y", "bytes": 10}, {"id": "z", "bytes": 10}]}],
+      "now": 2980
+    },
+    "expect": [{"version": 3, "effective_at": 2980}]
+  },
+  {
+    "name": "live: an unpublished channel has none",
+    "call": "live_versions",
+    "input": {
+      "versions": [],
+      "now": 1000
+    },
+    "expect": []
+  }
+]
