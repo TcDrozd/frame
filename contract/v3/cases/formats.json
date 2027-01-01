@@ -1,0 +1,378 @@
+[
+  {
+    "name": "channel file: complete",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "channel", "channel": "family", "version": 7, "effective_at": 1798000000, "start_at": 1797990340, "slide_seconds": 1380, "photos": [{"id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "bytes": 612345}, {"id": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "bytes": 587001}]}
+    },
+    "expect": true
+  },
+  {
+    "name": "channel file: unknown fields are ignored",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "channel", "channel": "family", "version": 7, "effective_at": 1798000000, "start_at": 1797990340, "slide_seconds": 1380, "photos": [{"id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "bytes": 612345}, {"id": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "bytes": 587001}], "colour": "blue"}
+    },
+    "expect": true
+  },
+  {
+    "name": "channel file: a start time before the effective time is normal",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "channel", "channel": "family", "version": 7, "effective_at": 1798000000, "start_at": 0, "slide_seconds": 1380, "photos": [{"id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "bytes": 612345}, {"id": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "bytes": 587001}]}
+    },
+    "expect": true
+  },
+  {
+    "name": "channel file: a newer schema",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 4, "kind": "channel", "channel": "family", "version": 7, "effective_at": 1798000000, "start_at": 1797990340, "slide_seconds": 1380, "photos": [{"id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "bytes": 612345}, {"id": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "bytes": 587001}]}
+    },
+    "expect": false
+  },
+  {
+    "name": "channel file: the wrong kind",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "frame", "channel": "family", "version": 7, "effective_at": 1798000000, "start_at": 1797990340, "slide_seconds": 1380, "photos": [{"id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "bytes": 612345}, {"id": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "bytes": 587001}]}
+    },
+    "expect": false
+  },
+  {
+    "name": "channel file: no photos",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "channel", "channel": "family", "version": 7, "effective_at": 1798000000, "start_at": 1797990340, "slide_seconds": 1380, "photos": []}
+    },
+    "expect": false
+  },
+  {
+    "name": "channel file: no effective time",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "channel", "channel": "family", "version": 7, "start_at": 1797990340, "slide_seconds": 1380, "photos": [{"id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "bytes": 612345}, {"id": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "bytes": 587001}]}
+    },
+    "expect": false
+  },
+  {
+    "name": "channel file: version zero",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "channel", "channel": "family", "version": 0, "effective_at": 1798000000, "start_at": 1797990340, "slide_seconds": 1380, "photos": [{"id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "bytes": 612345}, {"id": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "bytes": 587001}]}
+    },
+    "expect": false
+  },
+  {
+    "name": "channel file: zero slide length",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "channel", "channel": "family", "version": 7, "effective_at": 1798000000, "start_at": 1797990340, "slide_seconds": 0, "photos": [{"id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "bytes": 612345}, {"id": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "bytes": 587001}]}
+    },
+    "expect": false
+  },
+  {
+    "name": "channel file: fractional slide length",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "channel", "channel": "family", "version": 7, "effective_at": 1798000000, "start_at": 1797990340, "slide_seconds": 1.5, "photos": [{"id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "bytes": 612345}, {"id": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "bytes": 587001}]}
+    },
+    "expect": false
+  },
+  {
+    "name": "channel file: a number sent as text",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "channel", "channel": "family", "version": 7, "effective_at": 1798000000, "start_at": 1797990340, "slide_seconds": "60", "photos": [{"id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "bytes": 612345}, {"id": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "bytes": 587001}]}
+    },
+    "expect": false
+  },
+  {
+    "name": "channel file: true instead of a number",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "channel", "channel": "family", "version": true, "effective_at": 1798000000, "start_at": 1797990340, "slide_seconds": 1380, "photos": [{"id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "bytes": 612345}, {"id": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "bytes": 587001}]}
+    },
+    "expect": false
+  },
+  {
+    "name": "channel file: a photo id that is not a checksum",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "channel", "channel": "family", "version": 7, "effective_at": 1798000000, "start_at": 1797990340, "slide_seconds": 1380, "photos": [{"id": "IMG_0274.jpeg", "bytes": 612345}, {"id": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "bytes": 587001}]}
+    },
+    "expect": false
+  },
+  {
+    "name": "channel file: a photo id in capitals",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "channel", "channel": "family", "version": 7, "effective_at": 1798000000, "start_at": 1797990340, "slide_seconds": 1380, "photos": [{"id": "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1", "bytes": 612345}, {"id": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "bytes": 587001}]}
+    },
+    "expect": false
+  },
+  {
+    "name": "channel file: the same photo twice",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "channel", "channel": "family", "version": 7, "effective_at": 1798000000, "start_at": 1797990340, "slide_seconds": 1380, "photos": [{"id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "bytes": 612345}, {"id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "bytes": 587001}]}
+    },
+    "expect": false
+  },
+  {
+    "name": "channel file: a photo without a size",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "channel", "channel": "family", "version": 7, "effective_at": 1798000000, "start_at": 1797990340, "slide_seconds": 1380, "photos": [{"id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"}, {"id": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "bytes": 587001}]}
+    },
+    "expect": false
+  },
+  {
+    "name": "channel file: a channel id that is a path",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "channel", "channel": "../family", "version": 7, "effective_at": 1798000000, "start_at": 1797990340, "slide_seconds": 1380, "photos": [{"id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "bytes": 612345}, {"id": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "bytes": 587001}]}
+    },
+    "expect": false
+  },
+  {
+    "name": "channel file: a list instead of an object",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": []
+    },
+    "expect": false
+  },
+  {
+    "name": "channel file: null",
+    "call": "valid_channel_file",
+    "input": {
+      "doc": null
+    },
+    "expect": false
+  },
+  {
+    "name": "frame file: complete",
+    "call": "valid_frame_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 1797000000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}
+    },
+    "expect": true
+  },
+  {
+    "name": "frame file: unknown fields are ignored",
+    "call": "valid_frame_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 1797000000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}, "rotation": 90}
+    },
+    "expect": true
+  },
+  {
+    "name": "frame file: no channel chosen yet",
+    "call": "valid_frame_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": null, "channels": [], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}
+    },
+    "expect": true
+  },
+  {
+    "name": "frame file: a stored channel with nothing published",
+    "call": "valid_frame_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}, {"id": "travel", "name": "Travel", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}
+    },
+    "expect": true
+  },
+  {
+    "name": "frame file: plays a channel it does not store",
+    "call": "valid_frame_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": "pets", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 1797000000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}
+    },
+    "expect": false
+  },
+  {
+    "name": "frame file: says nothing about what plays",
+    "call": "valid_frame_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 1797000000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}
+    },
+    "expect": false
+  },
+  {
+    "name": "frame file: the same channel twice",
+    "call": "valid_frame_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}, {"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}
+    },
+    "expect": false
+  },
+  {
+    "name": "frame file: a channel without a name",
+    "call": "valid_frame_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}, {"id": "travel", "name": "", "versions": [{"version": 3, "effective_at": 1797000000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}
+    },
+    "expect": false
+  },
+  {
+    "name": "frame file: versions out of order",
+    "call": "valid_frame_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 8, "effective_at": 1798002760}, {"version": 7, "effective_at": 1798000000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 1797000000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}
+    },
+    "expect": false
+  },
+  {
+    "name": "frame file: two versions taking effect together",
+    "call": "valid_frame_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798000000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 1797000000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}
+    },
+    "expect": false
+  },
+  {
+    "name": "frame file: no access",
+    "call": "valid_frame_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 1797000000}]}], "check_in_seconds": 900}
+    },
+    "expect": false
+  },
+  {
+    "name": "frame file: access without https",
+    "call": "valid_frame_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 1797000000}]}], "check_in_seconds": 900, "access": {"base_url": "http://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}
+    },
+    "expect": false
+  },
+  {
+    "name": "frame file: base address without the final slash",
+    "call": "valid_frame_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 1797000000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}
+    },
+    "expect": false
+  },
+  {
+    "name": "frame file: checks in too often",
+    "call": "valid_frame_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 1797000000}]}], "check_in_seconds": 5, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}
+    },
+    "expect": false
+  },
+  {
+    "name": "frame file: revision zero",
+    "call": "valid_frame_file",
+    "input": {
+      "doc": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 0, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 1797000000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}
+    },
+    "expect": false
+  },
+  {
+    "name": "check-in: complete",
+    "call": "valid_check_in",
+    "input": {
+      "doc": {"schema": 3, "revision": 12, "change": {"seq": 4, "base_revision": 12, "playing": "travel"}, "status": {"client": "pi", "client_version": "3.0.0", "on_now": {"channel": "family", "version": 7}, "photos_stored": 180, "photos_missing": 20, "free_bytes": 9000000000, "clock_offset_ms": 0, "last_error": {"at": 1797999000, "message": "photo download timed out"}}}
+    },
+    "expect": true
+  },
+  {
+    "name": "check-in: first one after setup",
+    "call": "valid_check_in",
+    "input": {
+      "doc": {"schema": 3, "revision": null, "change": null, "status": {"client": "pi", "client_version": "3.0.0", "on_now": null, "photos_stored": 180, "photos_missing": 20, "free_bytes": 9000000000, "clock_offset_ms": 0, "last_error": null}}
+    },
+    "expect": true
+  },
+  {
+    "name": "check-in: a slow clock gives a negative offset",
+    "call": "valid_check_in",
+    "input": {
+      "doc": {"schema": 3, "revision": 12, "change": {"seq": 4, "base_revision": 12, "playing": "travel"}, "status": {"client": "pi", "client_version": "3.0.0", "on_now": {"channel": "family", "version": 7}, "photos_stored": 180, "photos_missing": 20, "free_bytes": 9000000000, "clock_offset_ms": -60000, "last_error": {"at": 1797999000, "message": "photo download timed out"}}}
+    },
+    "expect": true
+  },
+  {
+    "name": "check-in: no status",
+    "call": "valid_check_in",
+    "input": {
+      "doc": {"schema": 3, "revision": 12, "change": {"seq": 4, "base_revision": 12, "playing": "travel"}}
+    },
+    "expect": false
+  },
+  {
+    "name": "check-in: change left out instead of null",
+    "call": "valid_check_in",
+    "input": {
+      "doc": {"schema": 3, "revision": 12, "status": {"client": "pi", "client_version": "3.0.0", "on_now": {"channel": "family", "version": 7}, "photos_stored": 180, "photos_missing": 20, "free_bytes": 9000000000, "clock_offset_ms": 0, "last_error": {"at": 1797999000, "message": "photo download timed out"}}}
+    },
+    "expect": false
+  },
+  {
+    "name": "check-in: a change without its number",
+    "call": "valid_check_in",
+    "input": {
+      "doc": {"schema": 3, "revision": 12, "change": {"base_revision": 12, "playing": "travel"}, "status": {"client": "pi", "client_version": "3.0.0", "on_now": {"channel": "family", "version": 7}, "photos_stored": 180, "photos_missing": 20, "free_bytes": 9000000000, "clock_offset_ms": 0, "last_error": {"at": 1797999000, "message": "photo download timed out"}}}
+    },
+    "expect": false
+  },
+  {
+    "name": "check-in: a change without the revision it was based on",
+    "call": "valid_check_in",
+    "input": {
+      "doc": {"schema": 3, "revision": 12, "change": {"seq": 4, "playing": "travel"}, "status": {"client": "pi", "client_version": "3.0.0", "on_now": {"channel": "family", "version": 7}, "photos_stored": 180, "photos_missing": 20, "free_bytes": 9000000000, "clock_offset_ms": 0, "last_error": {"at": 1797999000, "message": "photo download timed out"}}}
+    },
+    "expect": false
+  },
+  {
+    "name": "check-in: a change without a channel",
+    "call": "valid_check_in",
+    "input": {
+      "doc": {"schema": 3, "revision": 12, "change": {"seq": 4, "base_revision": 12}, "status": {"client": "pi", "client_version": "3.0.0", "on_now": {"channel": "family", "version": 7}, "photos_stored": 180, "photos_missing": 20, "free_bytes": 9000000000, "clock_offset_ms": 0, "last_error": {"at": 1797999000, "message": "photo download timed out"}}}
+    },
+    "expect": false
+  },
+  {
+    "name": "check-in: negative free space",
+    "call": "valid_check_in",
+    "input": {
+      "doc": {"schema": 3, "revision": 12, "change": {"seq": 4, "base_revision": 12, "playing": "travel"}, "status": {"client": "pi", "client_version": "3.0.0", "on_now": {"channel": "family", "version": 7}, "photos_stored": 180, "photos_missing": 20, "free_bytes": -1, "clock_offset_ms": 0, "last_error": {"at": 1797999000, "message": "photo download timed out"}}}
+    },
+    "expect": false
+  },
+  {
+    "name": "answer: complete",
+    "call": "valid_response",
+    "input": {
+      "doc": {"schema": 3, "server_time_ms": 1798000123456, "handled_seq": 4, "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 1797000000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}}
+    },
+    "expect": true
+  },
+  {
+    "name": "answer: no server time",
+    "call": "valid_response",
+    "input": {
+      "doc": {"schema": 3, "handled_seq": 4, "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 1797000000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}}
+    },
+    "expect": false
+  },
+  {
+    "name": "answer: an invalid frame file inside",
+    "call": "valid_response",
+    "input": {
+      "doc": {"schema": 3, "server_time_ms": 1798000123456, "handled_seq": 4, "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": "pets", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 1797000000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}}
+    },
+    "expect": false
+  },
+  {
+    "name": "answer: no handled number",
+    "call": "valid_response",
+    "input": {
+      "doc": {"schema": 3, "server_time_ms": 1798000123456, "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 12, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 7, "effective_at": 1798000000}, {"version": 8, "effective_at": 1798002760}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 1797000000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 1798604800}}}
+    },
+    "expect": false
+  }
+]

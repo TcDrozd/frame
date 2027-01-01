@@ -1,0 +1,200 @@
+[
+  {
+    "name": "server: no change sent",
+    "call": "decide_change",
+    "input": {
+      "record": {"revision": 5, "dashboard_revision": 5, "handled_seq": 0, "playing": "family", "channels": ["family", "travel", "pets"]},
+      "change": null
+    },
+    "expect": {"revision": 5, "dashboard_revision": 5, "handled_seq": 0, "playing": "family", "channels": ["family", "travel", "pets"]}
+  },
+  {
+    "name": "server: a switch made on an up-to-date frame is applied",
+    "call": "decide_change",
+    "input": {
+      "record": {"revision": 5, "dashboard_revision": 5, "handled_seq": 0, "playing": "family", "channels": ["family", "travel", "pets"]},
+      "change": {"seq": 1, "base_revision": 5, "playing": "travel"}
+    },
+    "expect": {"revision": 6, "dashboard_revision": 5, "handled_seq": 1, "playing": "travel", "channels": ["family", "travel", "pets"]}
+  },
+  {
+    "name": "server: the dashboard switched the channel meanwhile, so the dashboard wins",
+    "call": "decide_change",
+    "input": {
+      "record": {"revision": 6, "dashboard_revision": 6, "handled_seq": 0, "playing": "pets", "channels": ["family", "travel", "pets"]},
+      "change": {"seq": 1, "base_revision": 5, "playing": "travel"}
+    },
+    "expect": {"revision": 6, "dashboard_revision": 6, "handled_seq": 1, "playing": "pets", "channels": ["family", "travel", "pets"]}
+  },
+  {
+    "name": "server: a dashboard change that left the playing channel alone does not block it",
+    "call": "decide_change",
+    "input": {
+      "record": {"revision": 7, "dashboard_revision": 5, "handled_seq": 0, "playing": "family", "channels": ["family", "travel", "pets"]},
+      "change": {"seq": 1, "base_revision": 5, "playing": "travel"}
+    },
+    "expect": {"revision": 8, "dashboard_revision": 5, "handled_seq": 1, "playing": "travel", "channels": ["family", "travel", "pets"]}
+  },
+  {
+    "name": "server: a channel the dashboard removed meanwhile is refused",
+    "call": "decide_change",
+    "input": {
+      "record": {"revision": 6, "dashboard_revision": 5, "handled_seq": 0, "playing": "family", "channels": ["family", "travel"]},
+      "change": {"seq": 1, "base_revision": 5, "playing": "pets"}
+    },
+    "expect": {"revision": 6, "dashboard_revision": 5, "handled_seq": 1, "playing": "family", "channels": ["family", "travel"]}
+  },
+  {
+    "name": "server: the same switch sent twice is applied once",
+    "call": "decide_change",
+    "input": {
+      "record": {"revision": 6, "dashboard_revision": 5, "handled_seq": 1, "playing": "travel", "channels": ["family", "travel", "pets"]},
+      "change": {"seq": 1, "base_revision": 5, "playing": "travel"}
+    },
+    "expect": {"revision": 6, "dashboard_revision": 5, "handled_seq": 1, "playing": "travel", "channels": ["family", "travel", "pets"]}
+  },
+  {
+    "name": "server: a repeat cannot undo a later dashboard change",
+    "call": "decide_change",
+    "input": {
+      "record": {"revision": 7, "dashboard_revision": 7, "handled_seq": 1, "playing": "family", "channels": ["family", "travel", "pets"]},
+      "change": {"seq": 1, "base_revision": 5, "playing": "travel"}
+    },
+    "expect": {"revision": 7, "dashboard_revision": 7, "handled_seq": 1, "playing": "family", "channels": ["family", "travel", "pets"]}
+  },
+  {
+    "name": "server: a second switch made before the first answer arrived still counts",
+    "call": "decide_change",
+    "input": {
+      "record": {"revision": 6, "dashboard_revision": 5, "handled_seq": 1, "playing": "travel", "channels": ["family", "travel", "pets"]},
+      "change": {"seq": 2, "base_revision": 5, "playing": "pets"}
+    },
+    "expect": {"revision": 7, "dashboard_revision": 5, "handled_seq": 2, "playing": "pets", "channels": ["family", "travel", "pets"]}
+  },
+  {
+    "name": "server: an old switch arriving after a newer one is ignored",
+    "call": "decide_change",
+    "input": {
+      "record": {"revision": 7, "dashboard_revision": 5, "handled_seq": 2, "playing": "pets", "channels": ["family", "travel", "pets"]},
+      "change": {"seq": 1, "base_revision": 5, "playing": "travel"}
+    },
+    "expect": {"revision": 7, "dashboard_revision": 5, "handled_seq": 2, "playing": "pets", "channels": ["family", "travel", "pets"]}
+  },
+  {
+    "name": "server: choosing what already plays changes nothing",
+    "call": "decide_change",
+    "input": {
+      "record": {"revision": 5, "dashboard_revision": 5, "handled_seq": 0, "playing": "travel", "channels": ["family", "travel", "pets"]},
+      "change": {"seq": 1, "base_revision": 5, "playing": "travel"}
+    },
+    "expect": {"revision": 5, "dashboard_revision": 5, "handled_seq": 1, "playing": "travel", "channels": ["family", "travel", "pets"]}
+  },
+  {
+    "name": "frame: a switch is remembered until the server answers",
+    "call": "choose_channel",
+    "input": {
+      "state": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": null, "last_seq": 0},
+      "channel": "travel"
+    },
+    "expect": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": {"seq": 1, "base_revision": 5, "playing": "travel"}, "last_seq": 1}
+  },
+  {
+    "name": "frame: a second switch replaces the waiting one",
+    "call": "choose_channel",
+    "input": {
+      "state": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": {"seq": 1, "base_revision": 5, "playing": "travel"}, "last_seq": 1},
+      "channel": "pets"
+    },
+    "expect": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": {"seq": 2, "base_revision": 5, "playing": "pets"}, "last_seq": 2}
+  },
+  {
+    "name": "frame: switching back is a new change",
+    "call": "choose_channel",
+    "input": {
+      "state": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": {"seq": 1, "base_revision": 5, "playing": "travel"}, "last_seq": 1},
+      "channel": "family"
+    },
+    "expect": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": {"seq": 2, "base_revision": 5, "playing": "family"}, "last_seq": 2}
+  },
+  {
+    "name": "frame: choosing the current channel does nothing",
+    "call": "choose_channel",
+    "input": {
+      "state": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": null, "last_seq": 0},
+      "channel": "family"
+    },
+    "expect": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": null, "last_seq": 0}
+  },
+  {
+    "name": "frame: a channel that is not on the frame is ignored",
+    "call": "choose_channel",
+    "input": {
+      "state": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": null, "last_seq": 0},
+      "channel": "pets"
+    },
+    "expect": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": null, "last_seq": 0}
+  },
+  {
+    "name": "frame: the first answer after setup",
+    "call": "take_response",
+    "input": {
+      "state": {"frame": null, "pending": null, "last_seq": 0},
+      "response": {"schema": 3, "server_time_ms": 1130000, "handled_seq": 0, "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}}
+    },
+    "expect": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": null, "last_seq": 0}
+  },
+  {
+    "name": "frame: a handled choice is cleared, and the frame file is the record",
+    "call": "take_response",
+    "input": {
+      "state": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": {"seq": 1, "base_revision": 5, "playing": "travel"}, "last_seq": 1},
+      "response": {"schema": 3, "server_time_ms": 1130000, "handled_seq": 1, "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 6, "playing": "travel", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}}
+    },
+    "expect": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 6, "playing": "travel", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": null, "last_seq": 1}
+  },
+  {
+    "name": "frame: when the dashboard won, its channel replaces the choice",
+    "call": "take_response",
+    "input": {
+      "state": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": {"seq": 1, "base_revision": 5, "playing": "pets"}, "last_seq": 1},
+      "response": {"schema": 3, "server_time_ms": 1130000, "handled_seq": 1, "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 6, "playing": "travel", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}}
+    },
+    "expect": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 6, "playing": "travel", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": null, "last_seq": 1}
+  },
+  {
+    "name": "frame: a choice made while the call was under way is kept",
+    "call": "take_response",
+    "input": {
+      "state": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": {"seq": 2, "base_revision": 5, "playing": "pets"}, "last_seq": 2},
+      "response": {"schema": 3, "server_time_ms": 1130000, "handled_seq": 1, "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 6, "playing": "travel", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}}
+    },
+    "expect": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 6, "playing": "travel", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": {"seq": 2, "base_revision": 5, "playing": "pets"}, "last_seq": 2}
+  },
+  {
+    "name": "frame: an invalid frame file changes nothing",
+    "call": "take_response",
+    "input": {
+      "state": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": {"seq": 1, "base_revision": 5, "playing": "travel"}, "last_seq": 1},
+      "response": {"schema": 3, "server_time_ms": 1130000, "handled_seq": 1, "frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 6, "playing": "pets", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}}
+    },
+    "expect": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": {"seq": 1, "base_revision": 5, "playing": "travel"}, "last_seq": 1}
+  },
+  {
+    "name": "frame: an answer meant for another frame changes nothing",
+    "call": "take_response",
+    "input": {
+      "state": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": {"seq": 1, "base_revision": 5, "playing": "travel"}, "last_seq": 1},
+      "response": {"schema": 3, "server_time_ms": 1130000, "handled_seq": 1, "frame": {"schema": 3, "kind": "frame", "frame": "hallway", "name": "Kitchen", "revision": 6, "playing": "travel", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}}
+    },
+    "expect": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": {"seq": 1, "base_revision": 5, "playing": "travel"}, "last_seq": 1}
+  },
+  {
+    "name": "frame: no usable answer changes nothing",
+    "call": "take_response",
+    "input": {
+      "state": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": {"seq": 1, "base_revision": 5, "playing": "travel"}, "last_seq": 1},
+      "response": null
+    },
+    "expect": {"frame": {"schema": 3, "kind": "frame", "frame": "kitchen", "name": "Kitchen", "revision": 5, "playing": "family", "channels": [{"id": "family", "name": "Family", "versions": [{"version": 1, "effective_at": 1000}]}, {"id": "travel", "name": "Travel", "versions": [{"version": 3, "effective_at": 500}]}, {"id": "pets", "name": "Pets", "versions": []}], "check_in_seconds": 900, "access": {"base_url": "https://photos.example.com/", "query": "Policy=p&Signature=s&Key-Pair-Id=k", "expires_at": 2000000}}, "pending": {"seq": 1, "base_revision": 5, "playing": "travel"}, "last_seq": 1}
+  }
+]
